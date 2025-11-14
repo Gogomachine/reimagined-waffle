@@ -1,0 +1,2388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Doton 2.2.0 - Connect the Dots</title>
+<style>
+  :root{
+    --bg:#0a0e1a;
+    --bg-dark:#151b2e;
+    --text:#e8eaf0;
+    --text-light:#8b92a8;
+    --accent:#6b7bf7;
+    --board-bg:#12182b;
+    --shadow:rgba(0,0,0,0.4);
+    --success:#4caf50;
+    --warning:#ff9800;
+    --error:#f44336;
+    
+    --dot1:#ea6b6b;
+    --dot2:#ffa8a8;
+    --dot3:#8b9bff;
+    --dot4:#6ba89b;
+  }
+  
+  * {box-sizing:border-box;margin:0;padding:0;}
+  
+  html,body{
+    height:100%;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    overflow:hidden;
+  }
+  
+  .menu{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:2000;
+    background:var(--bg);
+  }
+  
+  .menu-content{
+    text-align:center;
+    padding:60px 40px;
+    max-width:500px;
+  }
+  
+  .logo{
+    width:200px;
+    height:200px;
+    margin:0 auto 40px;
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    grid-template-rows:repeat(3, 1fr);
+    gap:12px;
+    padding:22px;
+    background:var(--board-bg);
+    border-radius:40px;
+    box-shadow:0 10px 40px var(--shadow), 0 0 60px rgba(107,123,247,0.2);
+  }
+  
+  .logo-dot{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    box-shadow:0 2px 8px rgba(0,0,0,0.3);
+  }
+  
+  .menu-title{
+    font-size:48px;
+    font-weight:300;
+    margin-bottom:15px;
+    letter-spacing:2px;
+    color:var(--text);
+  }
+  
+  .menu-subtitle{
+    font-size:14px;
+    color:var(--text-light);
+    margin-bottom:30px;
+    font-weight:300;
+    line-height:1.6;
+  }
+  
+  .menu-actions{
+    display:flex;
+    gap:15px;
+    margin-bottom:30px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  
+  .icon-btn{
+    width:50px;
+    height:50px;
+    background:var(--bg-dark);
+    border:1px solid rgba(139,146,168,0.2);
+    border-radius:50%;
+    cursor:pointer;
+    transition:all 0.3s;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:20px;
+    color:var(--text);
+  }
+  
+  .icon-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 4px 15px var(--shadow);
+    border-color:var(--accent);
+  }
+  
+  .mode-selector{
+    display:flex;
+    gap:15px;
+    margin-bottom:40px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  
+  .mode-btn{
+    background:var(--bg-dark);
+    color:var(--text);
+    border:2px solid rgba(139,146,168,0.2);
+    padding:15px 30px;
+    border-radius:20px;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all 0.3s;
+    letter-spacing:0.5px;
+  }
+  
+  .mode-btn.active{
+    background:var(--accent);
+    color:white;
+    border-color:var(--accent);
+    box-shadow:0 4px 15px rgba(107,123,247,0.4);
+  }
+  
+  .mode-btn:hover{
+    transform:translateY(-2px);
+  }
+  
+  .start-btn{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:18px 50px;
+    border-radius:50px;
+    font-size:16px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow:0 6px 20px rgba(107,123,247,0.4);
+    letter-spacing:1px;
+  }
+  
+  .start-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 30px rgba(107,123,247,0.6);
+  }
+  
+  .game-container{
+    display:none;
+    height:100vh;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+  }
+  
+  .game-header{
+    width:100%;
+    max-width:600px;
+    margin-bottom:30px;
+    text-align:center;
+  }
+  
+  .pause-btn{
+    position:fixed;
+    top:20px;
+    right:20px;
+    width:50px;
+    height:50px;
+    background:var(--bg-dark);
+    border:1px solid rgba(139,146,168,0.2);
+    border-radius:50%;
+    cursor:pointer;
+    transition:all 0.3s;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    color:var(--text);
+    z-index:5000;
+    box-shadow:0 4px 15px var(--shadow);
+    opacity:0;
+    pointer-events:none;
+  }
+  
+  .pause-btn.visible{
+    opacity:1;
+    pointer-events:auto;
+  }
+  
+  .pause-btn:hover{
+    transform:scale(1.1);
+    box-shadow:0 6px 20px rgba(107,123,247,0.4);
+    border-color:var(--accent);
+    background:var(--accent);
+    color:white;
+  }
+  
+  .restart-btn{
+    position:fixed;
+    top:20px;
+    left:20px;
+    width:50px;
+    height:50px;
+    background:var(--bg-dark);
+    border:1px solid rgba(139,146,168,0.2);
+    border-radius:50%;
+    cursor:pointer;
+    transition:all 0.3s;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    color:var(--text);
+    z-index:5000;
+    box-shadow:0 4px 15px var(--shadow);
+    opacity:0;
+    pointer-events:none;
+  }
+  
+  .restart-btn.visible{
+    opacity:1;
+    pointer-events:auto;
+  }
+  
+  .restart-btn:hover{
+    transform:scale(1.1) rotate(180deg);
+    box-shadow:0 6px 20px rgba(107,123,247,0.4);
+    border-color:var(--accent);
+    background:var(--accent);
+    color:white;
+  }
+  
+  .score-display{
+    font-size:72px;
+    font-weight:200;
+    color:var(--text);
+    margin-bottom:20px;
+    letter-spacing:-2px;
+    transition:all 0.3s;
+    text-shadow:0 0 30px rgba(107,123,247,0.3);
+  }
+  
+  .score-display.animate{
+    transform:scale(1.1);
+  }
+  
+  .timer-container{
+    position:relative;
+    width:100%;
+    max-width:400px;
+    margin:0 auto 10px;
+  }
+  
+  .timer-bar{
+    height:4px;
+    background:var(--bg-dark);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  
+  .timer-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--dot1), var(--dot2), var(--dot3));
+    transition:width 0.5s linear;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(234,107,107,0.5);
+  }
+  
+  .timer-text{
+    text-align:center;
+    font-size:14px;
+    color:var(--text-light);
+    margin-top:8px;
+    font-weight:300;
+  }
+  
+  .timer-text.warning{
+    color:var(--dot1);
+    text-shadow:0 0 10px var(--dot1);
+  }
+  
+  .moves-container{
+    position:relative;
+    width:100%;
+    max-width:400px;
+    margin:0 auto 10px;
+    text-align:center;
+  }
+  
+  .moves-display{
+    font-size:48px;
+    font-weight:200;
+    color:var(--text);
+    margin-bottom:8px;
+    letter-spacing:-1px;
+  }
+  
+  .moves-label{
+    font-size:14px;
+    color:var(--text-light);
+    font-weight:300;
+  }
+  
+  .target-display{
+    font-size:16px;
+    color:var(--text-light);
+    margin-top:5px;
+    font-weight:300;
+  }
+  
+  .target-display .highlight{
+    color:#ffd700;
+    font-weight:500;
+  }
+  
+  .multiplier-container{
+    position:relative;
+    width:100%;
+    max-width:400px;
+    margin:15px auto 0;
+  }
+  
+  .multiplier-bar{
+    height:8px;
+    background:var(--bg-dark);
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid rgba(139,146,168,0.2);
+  }
+  
+  .multiplier-fill{
+    height:100%;
+    background:linear-gradient(90deg, #ffd700, #ffed4e, #ffd700);
+    transition:width 0.3s ease-out;
+    border-radius:10px;
+    box-shadow:0 0 15px rgba(255,215,0,0.6);
+  }
+  
+  .multiplier-text{
+    text-align:center;
+    font-size:16px;
+    color:var(--text);
+    margin-top:8px;
+    font-weight:500;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  
+  .multiplier-text.active{
+    color:#ffd700;
+    text-shadow:0 0 10px rgba(255,215,0,0.6);
+    animation:multiplierPulse 0.5s ease-in-out;
+  }
+  
+  @keyframes multiplierPulse{
+    0%, 100%{transform:scale(1);}
+    50%{transform:scale(1.1);}
+  }
+  
+  canvas{
+    display:block;
+    touch-action:none;
+    border-radius:30px;
+    background:var(--board-bg);
+    box-shadow:
+      0 20px 60px var(--shadow),
+      inset 0 1px 0 rgba(255,255,255,0.05),
+      0 0 80px rgba(107,123,247,0.1);
+    cursor:crosshair;
+    max-width:100%;
+    height:auto;
+  }
+  
+  .modal{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:rgba(10,14,26,0.98);
+    backdrop-filter:blur(20px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:3000;
+    overflow-y:auto;
+  }
+  
+  .modal-content{
+    text-align:center;
+    padding:60px 40px;
+    max-width:500px;
+    margin:auto;
+  }
+  
+  .modal-title{
+    font-size:48px;
+    font-weight:300;
+    margin-bottom:15px;
+    color:var(--text);
+    letter-spacing:1px;
+  }
+  
+  .modal-subtitle{
+    font-size:16px;
+    color:var(--text-light);
+    margin-bottom:40px;
+    font-weight:300;
+  }
+  
+  .modal-score{
+    font-size:80px;
+    font-weight:200;
+    color:var(--text);
+    margin:30px 0;
+    letter-spacing:-3px;
+    text-shadow:0 0 40px rgba(107,123,247,0.4);
+  }
+  
+  .modal-btn{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:16px 40px;
+    border-radius:50px;
+    font-size:15px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all 0.3s;
+    margin:8px;
+    box-shadow:0 6px 20px rgba(107,123,247,0.4);
+    letter-spacing:0.5px;
+  }
+  
+  .modal-btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 30px rgba(107,123,247,0.6);
+  }
+  
+  .modal-btn.secondary{
+    background:transparent;
+    color:var(--text);
+    border:2px solid var(--bg-dark);
+    box-shadow:none;
+  }
+  
+  .modal-btn.secondary:hover{
+    background:var(--bg-dark);
+    border-color:var(--accent);
+  }
+  
+  .combo{
+    position:absolute;
+    font-size:20px;
+    font-weight:500;
+    pointer-events:none;
+    animation:comboFloat 1s ease-out forwards;
+    z-index:100;
+    color:var(--text);
+    opacity:0.9;
+    text-shadow:0 0 20px rgba(107,123,247,0.6);
+  }
+  
+  /* Toast notifications */
+  .toast{
+    position:fixed;
+    bottom:100px;
+    left:50%;
+    transform:translateX(-50%) translateY(100px);
+    background:var(--bg-dark);
+    color:var(--text);
+    padding:16px 24px;
+    border-radius:12px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.5);
+    z-index:10000;
+    transition:transform 0.3s ease-out;
+    max-width:90%;
+    border:2px solid rgba(139,146,168,0.2);
+  }
+  
+  .toast.show{
+    transform:translateX(-50%) translateY(0);
+  }
+  
+  .toast.success{
+    border-color:var(--success);
+    background:linear-gradient(135deg, rgba(76,175,80,0.2), var(--bg-dark));
+  }
+  
+  .toast.warning{
+    border-color:var(--warning);
+    background:linear-gradient(135deg, rgba(255,152,0,0.2), var(--bg-dark));
+  }
+  
+  .toast.error{
+    border-color:var(--error);
+    background:linear-gradient(135deg, rgba(244,67,54,0.2), var(--bg-dark));
+  }
+  
+  /* Tutorial overlay */
+  .tutorial-overlay{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:rgba(0,0,0,0.85);
+    z-index:9000;
+    display:none;
+  }
+  
+  .tutorial-overlay.show{
+    display:block;
+  }
+  
+  .tutorial-highlight{
+    position:relative;
+    z-index:9001;
+    box-shadow:0 0 0 4px var(--accent), 0 0 40px rgba(107,123,247,0.8);
+    border-radius:15px;
+  }
+  
+  .tutorial-tooltip{
+    position:fixed;
+    bottom:80px;
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--bg-dark);
+    padding:30px;
+    border-radius:20px;
+    max-width:400px;
+    z-index:9002;
+    box-shadow:0 10px 40px rgba(0,0,0,0.8), 0 0 60px rgba(107,123,247,0.3);
+    border:2px solid var(--accent);
+  }
+  
+  .tutorial-tooltip h3{
+    font-size:24px;
+    font-weight:500;
+    margin-bottom:10px;
+  }
+  
+  .tutorial-tooltip p{
+    font-size:16px;
+    color:var(--text-light);
+    margin-bottom:20px;
+    line-height:1.6;
+  }
+  
+  .tutorial-step{
+    font-size:12px;
+    color:var(--accent);
+    margin-bottom:10px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  
+  .tutorial-actions{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+  }
+  
+  .tutorial-actions button{
+    padding:12px 24px;
+    border-radius:50px;
+    border:none;
+    cursor:pointer;
+    font-size:14px;
+    font-weight:500;
+    transition:all 0.3s;
+  }
+  
+  .tutorial-next, .tutorial-back{
+    background:var(--accent);
+    color:white;
+  }
+  
+  .tutorial-skip{
+    background:transparent;
+    color:var(--text-light);
+    border:2px solid rgba(139,146,168,0.2);
+  }
+  
+  .tutorial-actions button:hover{
+    transform:translateY(-2px);
+  }
+  
+  /* Settings panel */
+  .settings-panel{
+    padding:20px;
+    background:var(--bg-dark);
+    border-radius:15px;
+    margin-bottom:20px;
+  }
+  
+  .setting-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 0;
+    border-bottom:1px solid rgba(139,146,168,0.1);
+  }
+  
+  .setting-item:last-child{
+    border-bottom:none;
+  }
+  
+  .setting-label{
+    font-size:15px;
+    color:var(--text);
+  }
+  
+  .toggle-switch{
+    position:relative;
+    width:50px;
+    height:26px;
+    background:var(--bg);
+    border-radius:13px;
+    cursor:pointer;
+    transition:all 0.3s;
+  }
+  
+  .toggle-switch.active{
+    background:var(--accent);
+  }
+  
+  .toggle-switch::after{
+    content:'';
+    position:absolute;
+    top:3px;
+    left:3px;
+    width:20px;
+    height:20px;
+    background:white;
+    border-radius:50%;
+    transition:all 0.3s;
+  }
+  
+  .toggle-switch.active::after{
+    left:27px;
+  }
+  
+  @keyframes comboFloat{
+    0%{transform:translateY(0) scale(0.8);opacity:1;}
+    100%{transform:translateY(-60px) scale(1.2);opacity:0;}
+  }
+  
+  @media (max-width: 768px) {
+    .menu-title{font-size:36px;}
+    .score-display{font-size:56px;}
+    .modal-title{font-size:32px;}
+    .modal-score{font-size:64px;}
+    .game-container{padding:20px 15px;}
+    canvas{max-width:100%;}
+    .mode-btn{padding:12px 20px;font-size:13px;}
+    .modal-content{padding:40px 20px;}
+    .tutorial-tooltip{
+      bottom:40px;
+      max-width:90%;
+      padding:20px;
+    }
+  }
+</style>
+</head>
+<body>
+  <button class="restart-btn" id="restartBtnTop" title="Начать заново">🔄</button>
+  <button class="pause-btn" id="pauseBtn" title="Выход">✕</button>
+  
+  <div class="menu" id="menu">
+    <div class="menu-content">
+      <div class="logo">
+        <div class="logo-dot" style="background:#6b7bf7"></div>
+        <div class="logo-dot" style="background:#5ce1b8"></div>
+        <div class="logo-dot" style="background:#ff5757"></div>
+        
+        <div class="logo-dot" style="background:#ffd5a3"></div>
+        <div class="logo-dot" style="background:#ff6b9d"></div>
+        <div class="logo-dot" style="background:#d896ff"></div>
+        
+        <div class="logo-dot" style="background:#ff5757"></div>
+        <div class="logo-dot" style="background:#6b7bf7"></div>
+        <div class="logo-dot" style="background:#5eb8ff"></div>
+      </div>
+      <div class="menu-title">DOTON</div>
+      <div class="menu-subtitle">
+        Соединяйте точки. Набирайте очки.<br>
+        Находите гармонию в простоте.
+      </div>
+      
+      <div class="menu-actions">
+        <button class="icon-btn" id="settingsBtn" title="Настройки">⚙️</button>
+        <button class="icon-btn" id="tutorialBtn" title="Обучение">📚</button>
+      </div>
+      
+      <div class="mode-selector">
+        <button class="mode-btn active" data-mode="endless">Спринт</button>
+        <button class="mode-btn" data-mode="zen">Дзен</button>
+      </div>
+      
+      <button class="start-btn" id="startGame">Начать игру</button>
+    </div>
+  </div>
+
+  <div class="game-container" id="gameContainer">
+    <div class="game-header">
+      <div class="score-display" id="scoreDisplay">0</div>
+      
+      <div class="timer-container" id="timerContainer">
+        <div class="timer-bar">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+        <div class="timer-text" id="timerText">180</div>
+      </div>
+      
+      <div class="moves-container" id="movesContainer" style="display:none;">
+        <div class="moves-display" id="movesDisplay">30</div>
+        <div class="moves-label">ходов осталось</div>
+        <div class="target-display">Цель: <span class="highlight">2500+ = 5💎</span></div>
+      </div>
+      
+      <div class="multiplier-container">
+        <div class="multiplier-bar">
+          <div class="multiplier-fill" id="multiplierFill"></div>
+        </div>
+        <div class="multiplier-text" id="multiplierText">🔥 Множитель: 0%</div>
+      </div>
+    </div>
+    
+    <canvas id="canvas" width="700" height="700"></canvas>
+  </div>
+
+  <div class="modal" id="gameOverModal">
+    <div class="modal-content">
+      <div class="modal-title" id="finalTitle">Игра завершена</div>
+      <div class="modal-subtitle" id="finalSubtitle">Ваш результат</div>
+      <div class="modal-score" id="finalScore">0</div>
+      <button class="modal-btn" id="playAgain">Играть снова</button>
+      <button class="modal-btn secondary" id="backToMenu">В меню</button>
+    </div>
+  </div>
+
+  <div class="modal" id="pauseModal">
+    <div class="modal-content">
+      <div class="modal-title">Пауза</div>
+      <div class="modal-subtitle">Игра приостановлена</div>
+      <button class="modal-btn" id="resumeGame">Продолжить</button>
+      <button class="modal-btn secondary" id="restartGame">Начать заново</button>
+      <button class="modal-btn secondary" id="exitGame">Выйти в меню</button>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-title" style="font-size:36px;">⚙️ Настройки</div>
+      
+      <div class="settings-panel">
+        <div class="setting-item">
+          <span class="setting-label">🔊 Звук</span>
+          <div class="toggle-switch active" id="soundToggle"></div>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">📳 Вибрация</span>
+          <div class="toggle-switch active" id="vibrationToggle"></div>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">✨ Эффекты</span>
+          <div class="toggle-switch active" id="effectsToggle"></div>
+        </div>
+      </div>
+      
+      <button class="modal-btn" id="resetTutorial">🔄 Сбросить обучение</button>
+      <button class="modal-btn secondary" id="closeSettings">Закрыть</button>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+// ============================================================================
+// КОНФИГУРАЦИЯ И КОНСТАНТЫ
+// ============================================================================
+
+const CONFIG = {
+  ROWS: 5,
+  COLS: 5,
+  DOT_RADIUS: 28,
+  GAP: 14,
+  ENDLESS_TIME: 180,
+  ZEN_MOVES: 30,
+  COLORS: ["#ea6b6b", "#ffa8a8", "#8b9bff", "#6ba89b"],
+  TOUCH_RADIUS_MULTIPLIER: 1.6,
+  PARTICLE_COUNT: 15,
+  VERSION: '2.2.0'
+};
+
+// УЛУЧШЕННАЯ СИСТЕМА ПОДСЧЕТА ОЧКОВ
+const ENDLESS_SCORING = {
+  2: { points: -100, warning: true },  // Снижен штраф с -300
+  3: { points: 50 },
+  4: { points: 70 },
+  5: { points: 90 },
+  6: { points: 110 },
+  7: { points: 130 },
+  8: { points: 150 },
+  9: { points: 170 }
+};
+
+const ZEN_SCORING = {
+  2: { points: 20 },
+  3: { points: 40 },
+  4: { points: 60 },
+  5: { points: 80 },
+  6: { points: 100 },
+  7: { points: 120 },
+  8: { points: 140 },
+  9: { points: 160 }
+};
+
+// УРОВНИ НАГРАД В ДЗЕН РЕЖИМЕ
+const ZEN_TIERS = [
+  { score: 2000, reward: 3, title: '🥉 Бронза' },
+  { score: 2500, reward: 5, title: '🥈 Серебро' },
+  { score: 3000, reward: 8, title: '🥇 Золото' },
+  { score: 3500, reward: 12, title: '💎 Платина' },
+  { score: 4000, reward: 20, title: '👑 Легенда' }
+];
+
+// ============================================================================
+// УТИЛИТЫ И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ============================================================================
+
+class ErrorHandler {
+  static handle(error, context = 'Unknown') {
+    console.error(`[${context}] Error:`, error);
+    
+    // Показываем пользователю дружелюбное сообщение
+    if (error.name !== 'AbortError') {
+      ToastManager.show(`Произошла ошибка: ${error.message}`, 'error');
+    }
+    
+    // Можно добавить отправку в аналитику
+    // analytics.trackError(context, error);
+  }
+  
+  static wrap(fn, context) {
+    return function(...args) {
+      try {
+        const result = fn.apply(this, args);
+        if (result instanceof Promise) {
+          return result.catch(error => ErrorHandler.handle(error, context));
+        }
+        return result;
+      } catch (error) {
+        ErrorHandler.handle(error, context);
+      }
+    };
+  }
+}
+
+class ToastManager {
+  static show(message, type = 'info', duration = 3000) {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    // Анимация появления
+    requestAnimationFrame(() => {
+      toast.classList.add('show');
+    });
+    
+    // Удаление
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => {
+        if (document.body.contains(toast)) {
+          document.body.removeChild(toast);
+        }
+      }, 300);
+    }, duration);
+  }
+}
+
+class LocalStorage {
+  static set(key, value) {
+    try {
+      const data = JSON.stringify(value);
+      localStorage.setItem(key, data);
+      return true;
+    } catch (error) {
+      if (error.name === 'QuotaExceededError') {
+        console.warn('LocalStorage quota exceeded');
+        ToastManager.show('Не удалось сохранить данные', 'warning');
+      }
+      ErrorHandler.handle(error, 'LocalStorage.set');
+      return false;
+    }
+  }
+  
+  static get(key, defaultValue = null) {
+    try {
+      const data = localStorage.getItem(key);
+      if (!data) return defaultValue;
+      return JSON.parse(data);
+    } catch (error) {
+      ErrorHandler.handle(error, 'LocalStorage.get');
+      return defaultValue;
+    }
+  }
+  
+  static remove(key) {
+    try {
+      localStorage.removeItem(key);
+      return true;
+    } catch (error) {
+      ErrorHandler.handle(error, 'LocalStorage.remove');
+      return false;
+    }
+  }
+}
+
+// ============================================================================
+// НАСТРОЙКИ ИГРЫ
+// ============================================================================
+
+class Settings {
+  constructor() {
+    this.sound = LocalStorage.get('settings.sound', true);
+    this.vibration = LocalStorage.get('settings.vibration', true);
+    this.effects = LocalStorage.get('settings.effects', true);
+  }
+  
+  toggle(setting) {
+    if (this.hasOwnProperty(setting)) {
+      this[setting] = !this[setting];
+      this.save();
+      return this[setting];
+    }
+    return false;
+  }
+  
+  save() {
+    LocalStorage.set('settings.sound', this.sound);
+    LocalStorage.set('settings.vibration', this.vibration);
+    LocalStorage.set('settings.effects', this.effects);
+  }
+}
+
+const settings = new Settings();
+
+// ============================================================================
+// АУДИО МЕНЕДЖЕР С ОБРАБОТКОЙ ОШИБОК
+// ============================================================================
+
+class AudioManager {
+  constructor() {
+    this.context = null;
+    this.enabled = true;
+    this.init();
+  }
+  
+  init() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) {
+        throw new Error('Web Audio API not supported');
+      }
+      
+      this.context = new AudioContext();
+      this.enabled = true;
+      
+    } catch (error) {
+      console.warn('Audio initialization failed:', error);
+      this.enabled = false;
+    }
+  }
+  
+  async resumeContext() {
+    if (!this.context || this.context.state === 'running') return;
+    
+    try {
+      await this.context.resume();
+    } catch (error) {
+      console.warn('Failed to resume audio context:', error);
+      this.enabled = false;
+    }
+  }
+  
+  playSound(frequency, duration, type = 'sine', volume = 0.02) {
+    if (!this.enabled || !settings.sound || !this.context) return;
+    
+    try {
+      this.resumeContext();
+      
+      const oscillator = this.context.createOscillator();
+      const gain = this.context.createGain();
+      
+      oscillator.connect(gain);
+      gain.connect(this.context.destination);
+      
+      oscillator.frequency.value = frequency;
+      oscillator.type = type;
+      
+      gain.gain.setValueAtTime(volume, this.context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(
+        0.001, 
+        this.context.currentTime + duration
+      );
+      
+      oscillator.start(this.context.currentTime);
+      oscillator.stop(this.context.currentTime + duration);
+      
+    } catch (error) {
+      console.warn('Error playing sound:', error);
+    }
+  }
+  
+  playChainSound(chainLength) {
+    const frequency = 400 + chainLength * 25;
+    this.playSound(frequency, 0.05);
+  }
+  
+  playExplosion() {
+    this.playSound(800, 0.25, 'sine', 0.04);
+  }
+  
+  playPenalty() {
+    this.playSound(200, 0.15, 'square', 0.02);
+  }
+}
+
+const audioManager = new AudioManager();
+
+// ============================================================================
+// СИСТЕМА ОБУЧЕНИЯ (TUTORIAL)
+// ============================================================================
+
+class Tutorial {
+  constructor() {
+    this.steps = [
+      {
+        id: 'welcome',
+        title: 'Добро пожаловать в Doton!',
+        text: 'Это простая, но захватывающая игра. Давайте научимся играть!',
+        highlight: null,
+        waitFor: null
+      },
+      {
+        id: 'connect_dots',
+        title: 'Соединяйте точки',
+        text: 'Проведите пальцем (или мышью) по соседним точкам одного цвета',
+        highlight: 'canvas',
+        waitFor: 'first_chain'
+      },
+      {
+        id: 'chain_length',
+        title: 'Отлично! 🎉',
+        text: 'Чем длиннее цепочка — тем больше очков. Старайтесь собирать 5+ точек!',
+        highlight: 'scoreDisplay',
+        waitFor: null
+      },
+      {
+        id: 'multiplier',
+        title: 'Множитель x2',
+        text: 'В режиме Спринт собирайте цепочки из 5+ точек для активации множителя',
+        highlight: 'multiplierContainer',
+        waitFor: null
+      },
+      {
+        id: 'penalty',
+        title: 'Избегайте коротких цепочек! ⚠️',
+        text: 'Цепочки из 2 точек дают штраф -100 очков. Собирайте минимум 4 точки!',
+        highlight: null,
+        waitFor: null
+      },
+      {
+        id: 'complete',
+        title: 'Вы готовы! 🎮',
+        text: 'Теперь вы знаете все основы. Удачи в игре!',
+        highlight: null,
+        waitFor: null
+      }
+    ];
+    
+    this.currentStep = 0;
+    this.completed = LocalStorage.get('tutorial.completed', false);
+    this.overlay = null;
+    this.tooltip = null;
+  }
+  
+  shouldShow() {
+    return !this.completed;
+  }
+  
+  start() {
+    if (this.completed) return;
+    
+    this.currentStep = 0;
+    this.showStep(this.currentStep);
+  }
+  
+  showStep(index) {
+    if (index >= this.steps.length) {
+      this.complete();
+      return;
+    }
+    
+    const step = this.steps[index];
+    
+    // Создаем оверлей
+    this.overlay = document.createElement('div');
+    this.overlay.className = 'tutorial-overlay show';
+    document.body.appendChild(this.overlay);
+    
+    // Подсвечиваем элемент
+    if (step.highlight) {
+      const element = document.getElementById(step.highlight);
+      if (element) {
+        element.classList.add('tutorial-highlight');
+      }
+    }
+    
+    // Создаем подсказку
+    this.tooltip = document.createElement('div');
+    this.tooltip.className = 'tutorial-tooltip';
+    this.tooltip.innerHTML = `
+      <div class="tutorial-step">Шаг ${index + 1} из ${this.steps.length}</div>
+      <h3>${step.title}</h3>
+      <p>${step.text}</p>
+      <div class="tutorial-actions">
+        ${index > 0 ? '<button class="tutorial-back">← Назад</button>' : ''}
+        ${!step.waitFor ? '<button class="tutorial-next">Далее →</button>' : ''}
+        <button class="tutorial-skip">Пропустить</button>
+      </div>
+    `;
+    
+    document.body.appendChild(this.tooltip);
+    
+    // Обработчики кнопок
+    const nextBtn = this.tooltip.querySelector('.tutorial-next');
+    const backBtn = this.tooltip.querySelector('.tutorial-back');
+    const skipBtn = this.tooltip.querySelector('.tutorial-skip');
+    
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => this.nextStep());
+    }
+    
+    if (backBtn) {
+      backBtn.addEventListener('click', () => this.previousStep());
+    }
+    
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => this.complete());
+    }
+    
+    // Если нужно ждать действия
+    if (step.waitFor) {
+      this.waitForAction(step.waitFor);
+    }
+  }
+  
+  waitForAction(action) {
+    const handler = (e) => {
+      if (action === 'first_chain' && e.detail && e.detail.chainLength >= 2) {
+        this.nextStep();
+        document.removeEventListener('chain_completed', handler);
+      }
+    };
+    
+    document.addEventListener('chain_completed', handler);
+  }
+  
+  nextStep() {
+    this.cleanup();
+    this.currentStep++;
+    this.showStep(this.currentStep);
+  }
+  
+  previousStep() {
+    this.cleanup();
+    this.currentStep = Math.max(0, this.currentStep - 1);
+    this.showStep(this.currentStep);
+  }
+  
+  cleanup() {
+    if (this.overlay && document.body.contains(this.overlay)) {
+      document.body.removeChild(this.overlay);
+    }
+    
+    if (this.tooltip && document.body.contains(this.tooltip)) {
+      document.body.removeChild(this.tooltip);
+    }
+    
+    document.querySelectorAll('.tutorial-highlight').forEach(el => {
+      el.classList.remove('tutorial-highlight');
+    });
+    
+    this.overlay = null;
+    this.tooltip = null;
+  }
+  
+  complete() {
+    this.cleanup();
+    this.completed = true;
+    LocalStorage.set('tutorial.completed', true);
+    
+    ToastManager.show('🎓 Обучение завершено!', 'success');
+  }
+  
+  reset() {
+    this.completed = false;
+    this.currentStep = 0;
+    LocalStorage.remove('tutorial.completed');
+    ToastManager.show('Обучение сброшено', 'info');
+  }
+}
+
+const tutorial = new Tutorial();
+
+// ============================================================================
+// ИГРОВОЕ СОСТОЯНИЕ
+// ============================================================================
+
+class GameState {
+  constructor() {
+    this.reset();
+  }
+  
+  reset() {
+    this.timeLeft = CONFIG.ENDLESS_TIME;
+    this.score = 0;
+    this.timerInterval = null;
+    this.animationId = null;
+    this.gameComplete = false;
+    this.comboElements = new Set();
+    this.gameMode = 'endless';
+    this.isPaused = false;
+    this.multiplier = 1;
+    this.multiplierProgress = 0;
+    this.lastChainTime = 0;
+    this.multiplierDecayInterval = null;
+    this.movesLeft = 0;
+    this.shortChainStreak = 0;
+    this.gracePasses = 2;
+  }
+  
+  pause() {
+    if (!this.gameComplete && !this.isPaused) {
+      this.isPaused = true;
+      
+      if (this.timerInterval) {
+        clearInterval(this.timerInterval);
+      }
+      
+      this.stopMultiplierDecay();
+      
+      if (this.animationId) {
+        cancelAnimationFrame(this.animationId);
+      }
+      
+      document.getElementById('pauseModal').style.display = 'flex';
+    }
+  }
+  
+  resume() {
+    if (this.isPaused) {
+      this.isPaused = false;
+      document.getElementById('pauseModal').style.display = 'none';
+      
+      if (this.gameMode !== 'zen') {
+        startTimer();
+      }
+      
+      this.startMultiplierDecay();
+      loop();
+    }
+  }
+  
+  addMultiplierProgress(chainLength) {
+    if (this.gameMode === 'zen') return;
+    
+    if (chainLength < 5) {
+      this.multiplierProgress = 0;
+      this.multiplier = 1;
+      this.updateMultiplierUI();
+      return;
+    }
+    
+    // Улучшенная формула: более щедрая
+    const baseIncrease = 40;  // Было 35
+    const bonusIncrease = (chainLength - 5) * 10;  // Было *8
+    const totalIncrease = baseIncrease + bonusIncrease;
+    
+    this.multiplierProgress = Math.min(100, this.multiplierProgress + totalIncrease);
+    this.lastChainTime = Date.now();
+    
+    if (this.multiplierProgress >= 100) {
+      this.multiplier = 2;
+      this.multiplierProgress = 100;
+      
+      const multiplierText = document.getElementById('multiplierText');
+      multiplierText.classList.add('active');
+      setTimeout(() => multiplierText.classList.remove('active'), 500);
+      
+      if (settings.vibration && navigator.vibrate) {
+        navigator.vibrate([40, 20, 40]);
+      }
+      
+      ToastManager.show('⚡ Множитель x2 активирован!', 'success', 2000);
+    }
+    
+    this.updateMultiplierUI();
+  }
+  
+  updateMultiplierUI() {
+    const fillEl = document.getElementById('multiplierFill');
+    const textEl = document.getElementById('multiplierText');
+    
+    fillEl.style.width = this.multiplierProgress + '%';
+    
+    if (this.multiplier === 2) {
+      textEl.innerHTML = '⚡ x2 Множитель активен!';
+      textEl.classList.add('active');
+    } else {
+      const percentage = Math.floor(this.multiplierProgress);
+      textEl.innerHTML = `🔥 Множитель: ${percentage}%`;
+      textEl.classList.remove('active');
+    }
+  }
+  
+  startMultiplierDecay() {
+    if (this.gameMode === 'zen') return;
+    
+    this.stopMultiplierDecay();
+    
+    this.multiplierDecayInterval = setInterval(() => {
+      if (this.isPaused || this.gameComplete) return;
+      
+      const timeSinceLastChain = Date.now() - this.lastChainTime;
+      if (timeSinceLastChain > 1000) {
+        this.multiplierProgress = Math.max(0, this.multiplierProgress - 2);
+        
+        if (this.multiplierProgress < 100) {
+          this.multiplier = 1;
+        }
+        
+        this.updateMultiplierUI();
+      }
+    }, 100);
+  }
+  
+  stopMultiplierDecay() {
+    if (this.multiplierDecayInterval) {
+      clearInterval(this.multiplierDecayInterval);
+      this.multiplierDecayInterval = null;
+    }
+  }
+  
+  calculatePenalty(chainLength) {
+    if (chainLength !== 2) {
+      // Сброс серии при хорошей цепочке
+      this.shortChainStreak = 0;
+      return 0;
+    }
+    
+    // Grace period: первые 2 коротких цепочки без штрафа
+    if (this.gracePasses > 0) {
+      this.gracePasses--;
+      ToastManager.show(`✨ Бесплатный проход! Осталось: ${this.gracePasses}`, 'info', 2000);
+      return 0;
+    }
+    
+    this.shortChainStreak++;
+    
+    // Прогрессивный штраф
+    const basePenalty = -100;
+    const penalty = basePenalty * Math.min(this.shortChainStreak, 3);
+    
+    if (this.shortChainStreak === 1) {
+      ToastManager.show('⚠️ Короткая цепочка! Старайтесь собирать 4+ точки', 'warning', 3000);
+    } else if (this.shortChainStreak >= 3) {
+      ToastManager.show(`⚠️ Штраф растет! Текущий: ${penalty}`, 'error', 2000);
+    }
+    
+    return penalty;
+  }
+  
+  clearComboElements() {
+    this.comboElements.forEach(el => {
+      if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    });
+    this.comboElements.clear();
+  }
+}
+
+const gameState = new GameState();
+
+// ============================================================================
+// ИГРОК И CANVAS
+// ============================================================================
+
+class Player {
+  constructor() {
+    this.grid = [];
+    this.chain = [];
+    this.chainSet = new Set();
+    this.dragging = false;
+    this.lastPos = null;
+    this.particles = [];
+    this.canvas = null;
+    this.ctx = null;
+    this.layoutCache = null;
+    this.eventListeners = [];
+  }
+  
+  initCanvas() {
+    try {
+      this.canvas = document.getElementById('canvas');
+      if (!this.canvas) {
+        throw new Error('Canvas element not found');
+      }
+      
+      this.ctx = this.canvas.getContext('2d');
+      if (!this.ctx) {
+        throw new Error('Failed to get canvas context');
+      }
+      
+      this.updateLayoutCache();
+      
+      // Обработка потери контекста
+      this.canvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        console.warn('Canvas context lost');
+        gameState.pause();
+      });
+      
+      this.canvas.addEventListener('webglcontextrestored', () => {
+        console.log('Canvas context restored');
+        this.initCanvas();
+      });
+      
+    } catch (error) {
+      ErrorHandler.handle(error, 'Player.initCanvas');
+      ToastManager.show('Не удалось инициализировать игровое поле', 'error');
+    }
+  }
+  
+  updateLayoutCache() {
+    const totalWidth = CONFIG.COLS * CONFIG.DOT_RADIUS * 2 + (CONFIG.COLS - 1) * CONFIG.GAP;
+    const startX = (this.canvas.width - totalWidth) / 2 + CONFIG.DOT_RADIUS;
+    const startY = (this.canvas.height - totalWidth) / 2 + CONFIG.DOT_RADIUS;
+    
+    this.layoutCache = [];
+    for (let r = 0; r < CONFIG.ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < CONFIG.COLS; c++) {
+        row.push({
+          x: startX + c * (CONFIG.DOT_RADIUS * 2 + CONFIG.GAP),
+          y: startY + r * (CONFIG.DOT_RADIUS * 2 + CONFIG.GAP)
+        });
+      }
+      this.layoutCache.push(row);
+    }
+  }
+  
+  reset() {
+    this.chain = [];
+    this.chainSet.clear();
+    this.particles = [];
+    this.dragging = false;
+    this.lastPos = null;
+  }
+  
+  addParticle(x, y, color, count = 15) {
+    if (!settings.effects) return;
+    
+    const [r, g, b] = hex2rgb(color);
+    const particleCount = Math.min(count, CONFIG.PARTICLE_COUNT);
+    
+    for (let i = 0; i < particleCount; i++) {
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * CONFIG.DOT_RADIUS,
+        y: y + (Math.random() - 0.5) * CONFIG.DOT_RADIUS,
+        vx: (Math.random() - 0.5) * 3,
+        vy: (Math.random() - 0.5) * 3 - 1,
+        size: Math.random() * 3 + 2,
+        life: 1,
+        r, g, b
+      });
+    }
+  }
+  
+  removeEventListeners() {
+    this.eventListeners.forEach(({element, event, handler}) => {
+      element.removeEventListener(event, handler);
+    });
+    this.eventListeners = [];
+  }
+  
+  addEventListener(element, event, handler) {
+    element.addEventListener(event, handler);
+    this.eventListeners.push({element, event, handler});
+  }
+}
+
+const player = new Player();
+
+// ============================================================================
+// УТИЛИТЫ ИГРЫ
+// ============================================================================
+
+function hex2rgb(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return [v >> 16 & 255, v >> 8 & 255, v & 255];
+}
+
+function calculateScore(chainLength, isEndless = false, isZen = false) {
+  if (isZen) {
+    if (chainLength < 10) {
+      return ZEN_SCORING[chainLength] || ZEN_SCORING[2];
+    }
+    return { points: 180 + (chainLength - 10) * 20, explosion: true };
+  }
+  
+  if (isEndless) {
+    if (chainLength < 10) {
+      return ENDLESS_SCORING[chainLength] || ENDLESS_SCORING[4];
+    }
+    if (chainLength === 10) return { points: 200, explosion: true };
+    if (chainLength === 11) return { points: 220, explosion: true };
+    if (chainLength === 12) return { points: 240, explosion: true };
+    if (chainLength === 13) return { points: 260, explosion: true };
+    if (chainLength === 14) return { points: 280, explosion: true };
+    if (chainLength >= 15) return { points: 300 + (chainLength - 15) * 20, explosion: true };
+  }
+}
+
+function fillGrid(player) {
+  function hasPair() {
+    for (let r = 0; r < CONFIG.ROWS; r++) {
+      for (let c = 0; c < CONFIG.COLS; c++) {
+        const col = player.grid[r][c].color;
+        if (r + 1 < CONFIG.ROWS && player.grid[r + 1][c].color === col) return true;
+        if (c + 1 < CONFIG.COLS && player.grid[r][c + 1].color === col) return true;
+        if (r + 1 < CONFIG.ROWS && c + 1 < CONFIG.COLS && player.grid[r + 1][c + 1].color === col) return true;
+        if (r + 1 < CONFIG.ROWS && c - 1 >= 0 && player.grid[r + 1][c - 1].color === col) return true;
+      }
+    }
+    return false;
+  }
+  
+  const MAX_ATTEMPTS = 100;
+  let attempts = 0;
+  
+  do {
+    if (attempts++ >= MAX_ATTEMPTS) {
+      console.warn('Failed to generate valid grid after', MAX_ATTEMPTS, 'attempts');
+      break;
+    }
+    
+    player.grid = [];
+    for (let r = 0; r < CONFIG.ROWS; r++) {
+      const row = [];
+      for (let c = 0; c < CONFIG.COLS; c++) {
+        row.push({ color: Math.floor(Math.random() * CONFIG.COLORS.length), y: 0 });
+      }
+      player.grid.push(row);
+    }
+  } while (!hasPair());
+}
+
+function draw(player) {
+  if (!player.ctx || !player.canvas) return;
+  
+  try {
+    const ctx = player.ctx;
+    const canvas = player.canvas;
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const pos = player.layoutCache;
+
+    // Рисуем линию цепочки
+    if (player.chain.length > 0) {
+      ctx.save();
+      
+      const firstColor = CONFIG.COLORS[player.grid[player.chain[0].r][player.chain[0].c].color];
+      
+      ctx.beginPath();
+      for (let i = 0; i < player.chain.length; i++) {
+        const p = pos[player.chain[i].r][player.chain[i].c];
+        const dot = player.grid[player.chain[i].r][player.chain[i].c];
+        if (i === 0) ctx.moveTo(p.x, p.y + dot.y);
+        else ctx.lineTo(p.x, p.y + dot.y);
+      }
+      if (player.lastPos) ctx.lineTo(player.lastPos.x, player.lastPos.y);
+      
+      ctx.strokeStyle = firstColor;
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = 0.4;
+      
+      if (settings.effects) {
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = firstColor;
+      }
+      
+      ctx.stroke();
+      
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      
+      ctx.restore();
+    }
+
+    // Рисуем точки
+    for (let r = 0; r < CONFIG.ROWS; r++) {
+      for (let c = 0; c < CONFIG.COLS; c++) {
+        const d = player.grid[r][c];
+        const p = pos[r][c];
+        const isSelected = player.chainSet.has(r + "," + c);
+        
+        ctx.save();
+        
+        // Тень
+        if (settings.effects) {
+          ctx.beginPath();
+          ctx.fillStyle = "rgba(0,0,0,0.3)";
+          ctx.arc(p.x + 2, p.y + d.y + 3, CONFIG.DOT_RADIUS, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        
+        // Точка
+        ctx.beginPath();
+        ctx.fillStyle = CONFIG.COLORS[d.color];
+        
+        if (isSelected && settings.effects) {
+          ctx.shadowColor = CONFIG.COLORS[d.color];
+          ctx.shadowBlur = 25;
+        }
+        
+        ctx.arc(p.x, p.y + d.y, CONFIG.DOT_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Обводка для выбранных
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(255,255,255,0.8)";
+          ctx.lineWidth = 4;
+          ctx.arc(p.x, p.y + d.y, CONFIG.DOT_RADIUS + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        
+        ctx.restore();
+      }
+    }
+
+    // Рисуем частицы
+    player.particles = player.particles.filter(pt => {
+      if (pt.life <= 0) return false;
+      
+      ctx.save();
+      ctx.globalAlpha = pt.life;
+      ctx.fillStyle = `rgb(${pt.r},${pt.g},${pt.b})`;
+      
+      if (settings.effects) {
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `rgb(${pt.r},${pt.g},${pt.b})`;
+      }
+      
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.15;
+      pt.life -= 0.02;
+      pt.size *= 0.98;
+      
+      return true;
+    });
+    
+  } catch (error) {
+    ErrorHandler.handle(error, 'draw');
+  }
+}
+
+function nearestCell(p, player, isTouch = false) {
+  const pos = player.layoutCache;
+  let nearest = null;
+  let minDist = Infinity;
+  
+  const hitRadius = isTouch 
+    ? CONFIG.DOT_RADIUS * CONFIG.TOUCH_RADIUS_MULTIPLIER 
+    : CONFIG.DOT_RADIUS;
+  
+  for (let r = 0; r < CONFIG.ROWS; r++) {
+    for (let c = 0; c < CONFIG.COLS; c++) {
+      const dot = player.grid[r][c];
+      const d = Math.hypot(p.x - pos[r][c].x, p.y - (pos[r][c].y + dot.y));
+      if (d < hitRadius && d < minDist) {
+        minDist = d;
+        nearest = { r, c };
+      }
+    }
+  }
+  return nearest;
+}
+
+function neighbors(a, b) {
+  return Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1 && !(a.r === b.r && a.c === b.c);
+}
+
+function getPos(e, canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function showCombo(text, x, y) {
+  const comboEl = document.createElement('div');
+  comboEl.className = 'combo';
+  comboEl.textContent = text;
+  comboEl.style.left = x + 'px';
+  comboEl.style.top = y + 'px';
+  document.body.appendChild(comboEl);
+  
+  gameState.comboElements.add(comboEl);
+  
+  setTimeout(() => {
+    if (document.body.contains(comboEl)) {
+      document.body.removeChild(comboEl);
+    }
+    gameState.comboElements.delete(comboEl);
+  }, 1000);
+}
+
+// ============================================================================
+// ОБРАБОТЧИКИ ВВОДА
+// ============================================================================
+
+function createInputHandlers(player) {
+  const start = (e) => {
+    if (gameState.gameComplete) return;
+    e.preventDefault();
+    
+    // Защита от multitouch
+    if (e.touches && e.touches.length > 1) return;
+    
+    audioManager.resumeContext();
+    
+    player.dragging = true;
+    player.chain = [];
+    player.chainSet.clear();
+    
+    const p = getPos(e, player.canvas);
+    const isTouch = e.type.includes('touch');
+    const cell = nearestCell(p, player, isTouch);
+    
+    if (cell) {
+      player.chain.push(cell);
+      player.chainSet.add(cell.r + "," + cell.c);
+      audioManager.playSound(400, 0.05);
+      
+      if (isTouch && settings.vibration && navigator.vibrate) {
+        navigator.vibrate(8);
+      }
+    }
+    
+    player.lastPos = p;
+    draw(player);
+  };
+  
+  const move = (e) => {
+    if (!player.dragging || gameState.gameComplete) return;
+    e.preventDefault();
+    
+    const p = getPos(e, player.canvas);
+    player.lastPos = p;
+    const isTouch = e.type.includes('touch');
+    const cell = nearestCell(p, player, isTouch);
+    
+    if (cell) {
+      const last = player.chain[player.chain.length - 1];
+      if (last && neighbors(last, cell) &&
+          player.grid[cell.r][cell.c].color === player.grid[last.r][last.c].color &&
+          !player.chainSet.has(cell.r + "," + cell.c)) {
+        player.chain.push(cell);
+        player.chainSet.add(cell.r + "," + cell.c);
+        audioManager.playChainSound(player.chain.length);
+        
+        if (isTouch && settings.vibration && navigator.vibrate) {
+          navigator.vibrate(5);
+        }
+      }
+    }
+    draw(player);
+  };
+  
+  const end = (e) => {
+    if (!player.dragging || gameState.gameComplete) return;
+    player.dragging = false;
+    player.lastPos = null;
+    
+    if (player.chain.length >= 2) {
+      processChain(player);
+    }
+    
+    player.chain = [];
+    player.chainSet.clear();
+    draw(player);
+  };
+  
+  return { start, move, end };
+}
+
+// ============================================================================
+// ОБРАБОТКА ЦЕПОЧКИ
+// ============================================================================
+
+function processChain(player) {
+  try {
+    const pos = player.layoutCache;
+    const color = player.grid[player.chain[0].r][player.chain[0].c].color;
+    const chainLength = player.chain.length;
+    
+    const isZen = gameState.gameMode === 'zen';
+    const isEndless = gameState.gameMode === 'endless';
+    const scoring = calculateScore(chainLength, isEndless, isZen);
+    
+    const rect = player.canvas.getBoundingClientRect();
+
+    // Генерируем частицы
+    player.chain.forEach(c => {
+      const p = pos[c.r][c.c];
+      const particleCount = Math.min(chainLength + 8, 25);
+      player.addParticle(p.x, p.y, CONFIG.COLORS[color], particleCount);
+    });
+
+    // Обработка взрыва (10+ точек)
+    if (scoring.explosion && chainLength >= 10) {
+      audioManager.playExplosion();
+      
+      if (settings.vibration && navigator.vibrate) {
+        navigator.vibrate([80, 40, 80]);
+      }
+      
+      // Взрыв всей доски
+      for (let r = 0; r < CONFIG.ROWS; r++) {
+        for (let c = 0; c < CONFIG.COLS; c++) {
+          const p = pos[r][c];
+          const dotColor = player.grid[r][c].color;
+          player.addParticle(p.x, p.y, CONFIG.COLORS[dotColor], 12);
+        }
+      }
+      
+      fillGrid(player);
+      showCombo(`💥 ВЗРЫВ! +${scoring.points}`, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      
+      ToastManager.show('💎 +1 пузырёк!', 'success', 2000);
+      
+    } else {
+      // Обычная замена точек
+      player.chain.forEach(c => {
+        player.grid[c.r][c.c].color = Math.floor(Math.random() * CONFIG.COLORS.length);
+      });
+    }
+
+    // Расчет очков с учетом штрафов и множителей
+    let finalPoints = scoring.points;
+    
+    // Обработка штрафов в Endless режиме
+    if (isEndless && chainLength === 2) {
+      const penalty = gameState.calculatePenalty(chainLength);
+      finalPoints = penalty;
+      
+      if (penalty < 0) {
+        audioManager.playPenalty();
+        
+        if (settings.vibration && navigator.vibrate) {
+          navigator.vibrate(100);
+        }
+      }
+    }
+    
+    // Множитель в Endless режиме
+    if (isEndless && chainLength >= 5 && scoring.points > 0) {
+      gameState.addMultiplierProgress(chainLength);
+      
+      if (gameState.multiplier > 1) {
+        finalPoints = Math.floor(scoring.points * gameState.multiplier);
+        showCombo(`⚡ x2! +${finalPoints}`, rect.left + rect.width / 2, rect.top + rect.height / 2 - 40);
+      }
+    } else if (isEndless && chainLength < 5) {
+      gameState.addMultiplierProgress(chainLength);
+    }
+
+    // Обновление счета
+    gameState.score = Math.max(0, gameState.score + finalPoints);
+    
+    // Обновление ходов в Zen режиме
+    if (isZen) {
+      gameState.movesLeft--;
+      document.getElementById('movesDisplay').textContent = gameState.movesLeft;
+      
+      if (gameState.movesLeft <= 0) {
+        endGameZen();
+        return;
+      }
+    }
+    
+    // Анимация счета
+    const scoreEl = document.getElementById('scoreDisplay');
+    scoreEl.classList.add('animate');
+    setTimeout(() => scoreEl.classList.remove('animate'), 200);
+    
+    // Звук
+    if (scoring.points < 0) {
+      // Уже воспроизвели звук штрафа выше
+    } else {
+      audioManager.playSound(500 + chainLength * 40, 0.08, 'sine', 0.025);
+    }
+    
+    // Комбо текст
+    if (!scoring.explosion || chainLength < 10) {
+      const prefix = finalPoints > 0 ? '+' : '';
+      showCombo(`${prefix}${finalPoints}`, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+    
+    document.getElementById('scoreDisplay').textContent = gameState.score;
+    
+    // Событие для tutorial
+    const event = new CustomEvent('chain_completed', { 
+      detail: { chainLength, points: finalPoints } 
+    });
+    document.dispatchEvent(event);
+    
+  } catch (error) {
+    ErrorHandler.handle(error, 'processChain');
+  }
+}
+
+// ============================================================================
+// ТАЙМЕР
+// ============================================================================
+
+function updateTimer() {
+  const maxTime = CONFIG.ENDLESS_TIME;
+  const progress = (gameState.timeLeft / maxTime) * 100;
+  
+  const timerEl = document.getElementById('timerText');
+  const fillEl = document.getElementById('timerFill');
+  
+  timerEl.textContent = gameState.timeLeft;
+  fillEl.style.width = progress + '%';
+  
+  if (gameState.timeLeft <= 10) {
+    timerEl.classList.add('warning');
+  } else {
+    timerEl.classList.remove('warning');
+  }
+}
+
+function startTimer() {
+  clearInterval(gameState.timerInterval);
+  
+  if (gameState.gameMode === 'endless') {
+    gameState.timeLeft = CONFIG.ENDLESS_TIME;
+  } else {
+    return;
+  }
+  
+  document.getElementById('timerText').classList.remove('warning');
+  document.getElementById('timerFill').style.width = '100%';
+  
+  gameState.lastChainTime = Date.now();
+  gameState.startMultiplierDecay();
+  
+  updateTimer();
+  
+  gameState.timerInterval = setInterval(() => {
+    gameState.timeLeft--;
+    updateTimer();
+    
+    if (gameState.timeLeft <= 5 && gameState.timeLeft > 0) {
+      audioManager.playSound(700, 0.08, 'sine', 0.015);
+    }
+    
+    if (gameState.timeLeft <= 0) {
+      endGameEndless();
+    }
+  }, 1000);
+}
+
+// ============================================================================
+// ЗАВЕРШЕНИЕ ИГРЫ
+// ============================================================================
+
+function endGameEndless() {
+  gameState.gameComplete = true;
+  clearInterval(gameState.timerInterval);
+  gameState.stopMultiplierDecay();
+  
+  document.getElementById('finalScore').textContent = gameState.score;
+  
+  const titleEl = document.getElementById('finalTitle');
+  const subtitleEl = document.getElementById('finalSubtitle');
+  
+  const score = gameState.score;
+  
+  if (score >= 2000) {
+    titleEl.textContent = '👑 Легенда';
+    subtitleEl.textContent = 'Невероятное мастерство';
+  } else if (score >= 1500) {
+    titleEl.textContent = '💎 Мастер';
+    subtitleEl.textContent = 'Впечатляющий результат';
+  } else if (score >= 1000) {
+    titleEl.textContent = '⭐ Эксперт';
+    subtitleEl.textContent = 'Отличная игра';
+  } else if (score >= 600) {
+    titleEl.textContent = '✨ Хорошо';
+    subtitleEl.textContent = 'Достойный результат';
+  } else {
+    titleEl.textContent = '⏰ Время вышло';
+    subtitleEl.textContent = 'Продолжайте тренироваться';
+  }
+  
+  document.getElementById('gameOverModal').style.display = 'flex';
+}
+
+function endGameZen() {
+  gameState.gameComplete = true;
+  
+  document.getElementById('finalScore').textContent = gameState.score;
+  
+  const titleEl = document.getElementById('finalTitle');
+  const subtitleEl = document.getElementById('finalSubtitle');
+  
+  // Определяем награду
+  let reward = null;
+  for (let i = ZEN_TIERS.length - 1; i >= 0; i--) {
+    if (gameState.score >= ZEN_TIERS[i].score) {
+      reward = ZEN_TIERS[i];
+      break;
+    }
+  }
+  
+  if (reward) {
+    titleEl.textContent = reward.title;
+    subtitleEl.textContent = `Вы заработали ${reward.reward} 💎 пузырьков!`;
+    ToastManager.show(`+${reward.reward}💎 пузырьков!`, 'success', 3000);
+  } else {
+    titleEl.textContent = 'Игра завершена';
+    subtitleEl.textContent = 'Попробуйте еще раз!';
+  }
+  
+  document.getElementById('gameOverModal').style.display = 'flex';
+}
+
+// ============================================================================
+// ОСНОВНОЙ ИГРОВОЙ ЦИКЛ
+// ============================================================================
+
+function loop() {
+  draw(player);
+  
+  if (!gameState.gameComplete && !gameState.isPaused) {
+    gameState.animationId = requestAnimationFrame(loop);
+  }
+}
+
+// ============================================================================
+// ЗАПУСК ИГРЫ
+// ============================================================================
+
+function startGame() {
+  try {
+    if (gameState.animationId) {
+      cancelAnimationFrame(gameState.animationId);
+    }
+    
+    player.removeEventListeners();
+    
+    gameState.reset();
+    player.reset();
+    
+    document.getElementById('scoreDisplay').textContent = 0;
+    
+    const timerContainer = document.querySelector('.timer-container');
+    const movesContainer = document.getElementById('movesContainer');
+    const multiplierContainer = document.querySelector('.multiplier-container');
+    
+    if (gameState.gameMode === 'zen') {
+      timerContainer.style.display = 'none';
+      movesContainer.style.display = 'block';
+      multiplierContainer.style.display = 'none';
+      
+      gameState.movesLeft = CONFIG.ZEN_MOVES;
+      document.getElementById('movesDisplay').textContent = gameState.movesLeft;
+      
+    } else if (gameState.gameMode === 'endless') {
+      timerContainer.style.display = 'block';
+      movesContainer.style.display = 'none';
+      multiplierContainer.style.display = 'block';
+    }
+    
+    fillGrid(player);
+    
+    const handlers = createInputHandlers(player);
+    
+    player.addEventListener(player.canvas, "mousedown", handlers.start);
+    player.addEventListener(player.canvas, "mousemove", handlers.move);
+    player.addEventListener(window, "mouseup", handlers.end);
+    
+    const touchStartHandler = (e) => {
+      e.preventDefault();
+      handlers.start(e);
+    };
+    const touchMoveHandler = (e) => {
+      e.preventDefault();
+      handlers.move(e);
+    };
+    
+    player.canvas.addEventListener("touchstart", touchStartHandler, {passive: false});
+    player.canvas.addEventListener("touchmove", touchMoveHandler, {passive: false});
+    player.eventListeners.push(
+      {element: player.canvas, event: "touchstart", handler: touchStartHandler},
+      {element: player.canvas, event: "touchmove", handler: touchMoveHandler}
+    );
+    
+    player.addEventListener(window, "touchend", handlers.end);
+    player.addEventListener(player.canvas, 'contextmenu', e => e.preventDefault());
+    
+    document.getElementById('gameOverModal').style.display = 'none';
+    
+    if (gameState.gameMode !== 'zen') {
+      startTimer();
+    }
+    
+    loop();
+    
+    // Показываем tutorial при первой игре
+    if (tutorial.shouldShow()) {
+      setTimeout(() => {
+        tutorial.start();
+      }, 500);
+    }
+    
+  } catch (error) {
+    ErrorHandler.handle(error, 'startGame');
+  }
+}
+
+function resizeCanvas() {
+  try {
+    const isMobile = window.innerWidth <= 768;
+    const padding = (CONFIG.DOT_RADIUS + 10) * 2;
+    
+    if (isMobile) {
+      const maxSize = Math.min(window.innerWidth - 40, window.innerHeight - 300, 550);
+      player.canvas.width = maxSize;
+      player.canvas.height = maxSize;
+    } else {
+      const gridSize = CONFIG.COLS * CONFIG.DOT_RADIUS * 2 + (CONFIG.COLS - 1) * CONFIG.GAP;
+      const canvasSize = Math.min(gridSize + padding, 700);
+      player.canvas.width = canvasSize;
+      player.canvas.height = canvasSize;
+    }
+    
+    player.updateLayoutCache();
+    
+  } catch (error) {
+    ErrorHandler.handle(error, 'resizeCanvas');
+  }
+}
+
+// ============================================================================
+// ОБРАБОТЧИКИ СОБЫТИЙ UI
+// ============================================================================
+
+document.getElementById('startGame').addEventListener('click', () => {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('gameContainer').style.display = 'flex';
+  document.getElementById('pauseBtn').classList.add('visible');
+  document.getElementById('restartBtnTop').classList.add('visible');
+  
+  resizeCanvas();
+  startGame();
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.dataset.mode) {
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      gameState.gameMode = btn.dataset.mode;
+    }
+  });
+});
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('settingsModal').style.display = 'flex';
+  updateSettingsUI();
+});
+
+document.getElementById('closeSettings').addEventListener('click', () => {
+  document.getElementById('settingsModal').style.display = 'none';
+});
+
+document.getElementById('tutorialBtn').addEventListener('click', () => {
+  tutorial.reset();
+  ToastManager.show('Обучение будет показано при следующей игре', 'info');
+});
+
+document.getElementById('resetTutorial').addEventListener('click', () => {
+  tutorial.reset();
+  document.getElementById('settingsModal').style.display = 'none';
+});
+
+// Настройки переключателей
+document.getElementById('soundToggle').addEventListener('click', function() {
+  settings.toggle('sound');
+  this.classList.toggle('active', settings.sound);
+  ToastManager.show(`Звук ${settings.sound ? 'включен' : 'выключен'}`, 'info', 1500);
+});
+
+document.getElementById('vibrationToggle').addEventListener('click', function() {
+  settings.toggle('vibration');
+  this.classList.toggle('active', settings.vibration);
+  ToastManager.show(`Вибрация ${settings.vibration ? 'включена' : 'выключена'}`, 'info', 1500);
+});
+
+document.getElementById('effectsToggle').addEventListener('click', function() {
+  settings.toggle('effects');
+  this.classList.toggle('active', settings.effects);
+  ToastManager.show(`Эффекты ${settings.effects ? 'включены' : 'выключены'}`, 'info', 1500);
+});
+
+function updateSettingsUI() {
+  document.getElementById('soundToggle').classList.toggle('active', settings.sound);
+  document.getElementById('vibrationToggle').classList.toggle('active', settings.vibration);
+  document.getElementById('effectsToggle').classList.toggle('active', settings.effects);
+}
+
+document.getElementById('pauseBtn').addEventListener('click', () => {
+  gameState.pause();
+});
+
+document.getElementById('restartBtnTop').addEventListener('click', () => {
+  if (gameState.animationId) {
+    cancelAnimationFrame(gameState.animationId);
+  }
+  clearInterval(gameState.timerInterval);
+  
+  resizeCanvas();
+  startGame();
+});
+
+document.getElementById('resumeGame').addEventListener('click', () => {
+  gameState.resume();
+});
+
+document.getElementById('restartGame').addEventListener('click', () => {
+  document.getElementById('pauseModal').style.display = 'none';
+  gameState.isPaused = false;
+  
+  if (gameState.animationId) {
+    cancelAnimationFrame(gameState.animationId);
+  }
+  clearInterval(gameState.timerInterval);
+  
+  resizeCanvas();
+  startGame();
+});
+
+document.getElementById('exitGame').addEventListener('click', () => {
+  if (gameState.animationId) {
+    cancelAnimationFrame(gameState.animationId);
+  }
+  clearInterval(gameState.timerInterval);
+  gameState.clearComboElements();
+  player.removeEventListeners();
+  
+  document.getElementById('pauseModal').style.display = 'none';
+  document.getElementById('gameContainer').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  document.getElementById('pauseBtn').classList.remove('visible');
+  document.getElementById('restartBtnTop').classList.remove('visible');
+  gameState.isPaused = false;
+});
+
+document.getElementById('backToMenu').addEventListener('click', () => {
+  if (gameState.animationId) {
+    cancelAnimationFrame(gameState.animationId);
+  }
+  clearInterval(gameState.timerInterval);
+  gameState.clearComboElements();
+  player.removeEventListeners();
+  
+  document.getElementById('gameOverModal').style.display = 'none';
+  document.getElementById('gameContainer').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  document.getElementById('pauseBtn').classList.remove('visible');
+  document.getElementById('restartBtnTop').classList.remove('visible');
+});
+
+document.getElementById('playAgain').addEventListener('click', () => {
+  document.getElementById('gameOverModal').style.display = 'none';
+  resizeCanvas();
+  startGame();
+});
+
+// Resize с debounce
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    if (document.getElementById('gameContainer').style.display === 'flex') {
+      resizeCanvas();
+      draw(player);
+    }
+  }, 250);
+});
+
+// Обработка ошибок на глобальном уровне
+window.addEventListener('error', (event) => {
+  ErrorHandler.handle(event.error, 'Global');
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  ErrorHandler.handle(event.reason, 'Promise');
+});
+
+// ============================================================================
+// ИНИЦИАЛИЗАЦИЯ
+// ============================================================================
+
+try {
+  player.initCanvas();
+  console.log(`Doton v${CONFIG.VERSION} initialized successfully`);
+  
+  // Приветственное сообщение при первом запуске
+  if (!LocalStorage.get('welcomed')) {
+    setTimeout(() => {
+      ToastManager.show('Добро пожаловать в Doton! 🎮', 'success', 3000);
+      LocalStorage.set('welcomed', true);
+    }, 500);
+  }
+  
+} catch (error) {
+  ErrorHandler.handle(error, 'Initialization');
+  ToastManager.show('Ошибка инициализации игры', 'error');
+}
+</script>
+</body>
+</html>
